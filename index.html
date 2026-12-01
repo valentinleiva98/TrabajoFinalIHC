@@ -11,28 +11,12 @@
   <!-- Enlace de salto directo para accesibilidad por teclado (WCAG 2.1 AA) -->
   <a href="#galeria-objetos" class="skip-link">Saltar al listado de objetos</a>
 
-  <!-- 1. CABECERA PRINCIPAL CON ACCESIBILIDAD, SESIÓN Y NAVEGACIÓN MODULAR -->
+  <!-- 1. CABECERA PRINCIPAL CON SESIÓN Y NAVEGACIÓN MODULAR -->
   <header class="app-header">
     <div class="container">
-      <!-- Barra superior: Accesibilidad Visual + Sesión de Usuario / Admin -->
+      <!-- Barra superior de sesión de usuario / Administrador -->
       <div class="session-topbar">
-        <div class="topbar-left">
-          <span class="brand-badge">UNSE · Comunidad Universitaria</span>
-
-          <!-- Controles de Accesibilidad Visual (Ampliación de texto, Contraste y Lectura) -->
-          <div class="a11y-toolbar" role="region" aria-label="Herramientas de accesibilidad visual">
-            <span class="visually-hidden">Tamaño de texto:</span>
-            <button type="button" id="btn-font-dec" class="btn-a11y" title="Reducir tamaño de texto" aria-label="Reducir tamaño de texto">A-</button>
-            <button type="button" id="btn-font-reset" class="btn-a11y" title="Restablecer tamaño de texto normal" aria-label="Restablecer tamaño de texto normal">A</button>
-            <button type="button" id="btn-font-inc" class="btn-a11y" title="Ampliar tamaño de texto" aria-label="Ampliar tamaño de texto">A+</button>
-            <button type="button" id="btn-high-contrast" class="btn-a11y" aria-pressed="false" title="Activar o desactivar modo alto contraste">
-              ◐ Contraste
-            </button>
-            <button type="button" id="btn-readable-spacing" class="btn-a11y" aria-pressed="false" title="Aumentar espaciado entre letras y líneas">
-              Aa Espaciado
-            </button>
-          </div>
-        </div>
+        <span class="brand-badge">UNSE · Comunidad Universitaria</span>
 
         <!-- Estado: Sin sesión iniciada -->
         <div id="vista-no-autenticado" class="session-actions">

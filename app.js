@@ -2574,55 +2574,8 @@ function inicializarEventos() {
 }
 
 /* ==========================================================================
-   MÓDULO DE ACCESIBILIDAD VISUAL Y NAVEGACIÓN MODULAR POR ROLES
+   NAVEGACIÓN MODULAR POR TAREAS Y ROLES (RBAC)
    ========================================================================== */
-const A11Y_STORAGE_KEY = "unse_accesibilidad_v1";
-let estadoAccesibilidad = {
-  escalaFuente: 100, // Rango: 90% a 135%
-  altoContraste: false,
-  espaciadoLectura: false
-};
-
-function cargarPreferenciasAccesibilidad() {
-  try {
-    const guardado = localStorage.getItem(A11Y_STORAGE_KEY);
-    if (guardado) {
-      estadoAccesibilidad = { ...estadoAccesibilidad, ...JSON.parse(guardado) };
-    }
-  } catch (e) {
-    console.warn("No se pudieron leer preferencias de accesibilidad:", e);
-  }
-  estadoAccesibilidad.escalaFuente = Math.min(
-    135,
-    Math.max(90, Number(estadoAccesibilidad.escalaFuente) || 100)
-  );
-  aplicarPreferenciasAccesibilidad();
-}
-
-function guardarPreferenciasAccesibilidad() {
-  try {
-    localStorage.setItem(A11Y_STORAGE_KEY, JSON.stringify(estadoAccesibilidad));
-  } catch (e) {
-    console.warn("No se pudieron guardar preferencias de accesibilidad:", e);
-  }
-}
-
-function aplicarPreferenciasAccesibilidad() {
-  const htmlEl = document.documentElement;
-  htmlEl.style.fontSize = `${estadoAccesibilidad.escalaFuente}%`;
-  htmlEl.classList.toggle("high-contrast", Boolean(estadoAccesibilidad.altoContraste));
-  htmlEl.classList.toggle("readable-spacing", Boolean(estadoAccesibilidad.espaciadoLectura));
-
-  const btnContraste = document.getElementById("btn-high-contrast");
-  const btnEspaciado = document.getElementById("btn-readable-spacing");
-  if (btnContraste) {
-    btnContraste.setAttribute("aria-pressed", estadoAccesibilidad.altoContraste ? "true" : "false");
-  }
-  if (btnEspaciado) {
-    btnEspaciado.setAttribute("aria-pressed", estadoAccesibilidad.espaciadoLectura ? "true" : "false");
-  }
-}
-
 function actualizarVisibilidadModulosPorRol() {
   const tabGestiones = document.getElementById("tab-modulo-gestiones");
   const tabAdmin = document.getElementById("tab-modulo-admin");
@@ -2679,72 +2632,13 @@ function activarModulo(nombreModulo) {
   }
 }
 
-function inicializarAccesibilidadYModulos() {
-  cargarPreferenciasAccesibilidad();
+function inicializarNavegacionModular() {
+  try {
+    localStorage.removeItem("unse_accesibilidad_v1");
+  } catch (e) {
+    // Sin acción
+  }
   actualizarVisibilidadModulosPorRol();
-
-  const btnInc = document.getElementById("btn-font-inc");
-  const btnDec = document.getElementById("btn-font-dec");
-  const btnReset = document.getElementById("btn-font-reset");
-  const btnContraste = document.getElementById("btn-high-contrast");
-  const btnEspaciado = document.getElementById("btn-readable-spacing");
-
-  if (btnInc) {
-    btnInc.addEventListener("click", () => {
-      if (estadoAccesibilidad.escalaFuente < 135) {
-        estadoAccesibilidad.escalaFuente = Math.min(135, estadoAccesibilidad.escalaFuente + 10);
-        aplicarPreferenciasAccesibilidad();
-        guardarPreferenciasAccesibilidad();
-        mostrarToast(`🔠 Tamaño de texto ampliado al ${estadoAccesibilidad.escalaFuente}%`);
-      }
-    });
-  }
-
-  if (btnDec) {
-    btnDec.addEventListener("click", () => {
-      if (estadoAccesibilidad.escalaFuente > 90) {
-        estadoAccesibilidad.escalaFuente = Math.max(90, estadoAccesibilidad.escalaFuente - 10);
-        aplicarPreferenciasAccesibilidad();
-        guardarPreferenciasAccesibilidad();
-        mostrarToast(`🔡 Tamaño de texto ajustado al ${estadoAccesibilidad.escalaFuente}%`);
-      }
-    });
-  }
-
-  if (btnReset) {
-    btnReset.addEventListener("click", () => {
-      estadoAccesibilidad.escalaFuente = 100;
-      aplicarPreferenciasAccesibilidad();
-      guardarPreferenciasAccesibilidad();
-      mostrarToast("🔤 Tamaño de texto normal (100%).");
-    });
-  }
-
-  if (btnContraste) {
-    btnContraste.addEventListener("click", () => {
-      estadoAccesibilidad.altoContraste = !estadoAccesibilidad.altoContraste;
-      aplicarPreferenciasAccesibilidad();
-      guardarPreferenciasAccesibilidad();
-      mostrarToast(
-        estadoAccesibilidad.altoContraste
-          ? "◐ Modo Alto Contraste activado."
-          : "◑ Modo Alto Contraste desactivado."
-      );
-    });
-  }
-
-  if (btnEspaciado) {
-    btnEspaciado.addEventListener("click", () => {
-      estadoAccesibilidad.espaciadoLectura = !estadoAccesibilidad.espaciadoLectura;
-      aplicarPreferenciasAccesibilidad();
-      guardarPreferenciasAccesibilidad();
-      mostrarToast(
-        estadoAccesibilidad.espaciadoLectura
-          ? "📖 Espaciado de lectura ampliado activado."
-          : "📖 Espaciado de lectura normal."
-      );
-    });
-  }
 
   document.querySelectorAll(".module-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -2761,6 +2655,6 @@ document.addEventListener("DOMContentLoaded", () => {
   actualizarInterfazSesion();
   renderizarCatalogosDinamicos();
   inicializarEventos();
-  inicializarAccesibilidadYModulos();
+  inicializarNavegacionModular();
   renderizarTablero();
 });
