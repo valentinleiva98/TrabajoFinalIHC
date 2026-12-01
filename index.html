@@ -11,12 +11,28 @@
   <!-- Enlace de salto directo para accesibilidad por teclado (WCAG 2.1 AA) -->
   <a href="#galeria-objetos" class="skip-link">Saltar al listado de objetos</a>
 
-  <!-- 1. CABECERA PRINCIPAL CON BARRA DE SESIÓN Y ROLES -->
+  <!-- 1. CABECERA PRINCIPAL CON ACCESIBILIDAD, SESIÓN Y NAVEGACIÓN MODULAR -->
   <header class="app-header">
     <div class="container">
-      <!-- Barra superior de sesión de usuario / Administrador -->
+      <!-- Barra superior: Accesibilidad Visual + Sesión de Usuario / Admin -->
       <div class="session-topbar">
-        <span class="brand-badge">UNSE · Comunidad Universitaria</span>
+        <div class="topbar-left">
+          <span class="brand-badge">UNSE · Comunidad Universitaria</span>
+
+          <!-- Controles de Accesibilidad Visual (Ampliación de texto, Contraste y Lectura) -->
+          <div class="a11y-toolbar" role="region" aria-label="Herramientas de accesibilidad visual">
+            <span class="visually-hidden">Tamaño de texto:</span>
+            <button type="button" id="btn-font-dec" class="btn-a11y" title="Reducir tamaño de texto" aria-label="Reducir tamaño de texto">A-</button>
+            <button type="button" id="btn-font-reset" class="btn-a11y" title="Restablecer tamaño de texto normal" aria-label="Restablecer tamaño de texto normal">A</button>
+            <button type="button" id="btn-font-inc" class="btn-a11y" title="Ampliar tamaño de texto" aria-label="Ampliar tamaño de texto">A+</button>
+            <button type="button" id="btn-high-contrast" class="btn-a11y" aria-pressed="false" title="Activar o desactivar modo alto contraste">
+              ◐ Contraste
+            </button>
+            <button type="button" id="btn-readable-spacing" class="btn-a11y" aria-pressed="false" title="Aumentar espaciado entre letras y líneas">
+              Aa Espaciado
+            </button>
+          </div>
+        </div>
 
         <!-- Estado: Sin sesión iniciada -->
         <div id="vista-no-autenticado" class="session-actions">
@@ -61,6 +77,49 @@
           <span aria-hidden="true">+</span> Encontré un objeto
         </button>
       </div>
+
+      <!-- NAVEGACIÓN MODULAR POR TAREAS Y PERFILES DE USUARIO -->
+      <nav class="modules-nav" aria-label="Módulos funcionales del sistema">
+        <button
+          type="button"
+          class="module-tab active"
+          data-modulo="consulta"
+          aria-pressed="true"
+        >
+          🔍 1. Consulta y Búsqueda
+        </button>
+
+        <button
+          type="button"
+          class="module-tab"
+          data-modulo="publicar"
+          aria-pressed="false"
+        >
+          📢 2. Publicar Hallazgo
+        </button>
+
+        <button
+          type="button"
+          id="tab-modulo-gestiones"
+          class="module-tab"
+          data-modulo="gestiones"
+          aria-pressed="false"
+          hidden
+        >
+          📋 3. Mis Gestiones y Reclamos
+        </button>
+
+        <button
+          type="button"
+          id="tab-modulo-admin"
+          class="module-tab module-tab-admin"
+          data-modulo="admin"
+          aria-pressed="false"
+          hidden
+        >
+          🛡️ 4. Administración y Verificación
+        </button>
+      </nav>
     </div>
   </header>
 

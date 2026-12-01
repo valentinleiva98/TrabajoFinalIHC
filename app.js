@@ -253,7 +253,8 @@ function crearObjetosIniciales() {
       datosEntrega: {
         destinatario: "Enzo Vera · FCEyT (Lic. en Sistemas de Información) - enzo.vera@alu.unse.edu.ar",
         particularidadesVerificadas: "Verificó que en el bolsillo interno izquierdo tenía un ticket de colectivo y un llavero metálico.",
-        fechaEntrega: "03/11/2026"
+        fechaEntrega: "03/11/2026",
+        administrador: "Administrador General UNSE (admin@unse.edu.ar)"
       }
     },
     {
@@ -723,6 +724,9 @@ function actualizarInterfazSesion() {
     if (filtrosActivos.filtroPersonal !== "todos") {
       filtrosActivos.filtroPersonal = "todos";
     }
+    if (typeof actualizarVisibilidadModulosPorRol === "function") {
+      actualizarVisibilidadModulosPorRol();
+    }
     return;
   }
 
@@ -741,6 +745,10 @@ function actualizarInterfazSesion() {
     badgeRolUsuario.textContent = "🎓 Usuario Verificado";
     badgeRolUsuario.className = "role-badge";
     btnAbrirAdmin.hidden = true;
+  }
+
+  if (typeof actualizarVisibilidadModulosPorRol === "function") {
+    actualizarVisibilidadModulosPorRol();
   }
 }
 
@@ -1285,13 +1293,19 @@ function obtenerObjetosFiltrados() {
   const termino = filtrosActivos.busqueda.trim().toLowerCase();
 
   return listaObjetos.filter((obj) => {
+    const destinatarioEntrega =
+      obj.datosEntrega && obj.datosEntrega.destinatario
+        ? obj.datosEntrega.destinatario.toLowerCase()
+        : "";
+
     const coincideTexto =
       termino === "" ||
       obj.titulo.toLowerCase().includes(termino) ||
       obj.descripcion.toLowerCase().includes(termino) ||
       obj.lugarEncontrado.toLowerCase().includes(termino) ||
       obj.lugarRetiro.toLowerCase().includes(termino) ||
-      obj.categoria.toLowerCase().includes(termino);
+      obj.categoria.toLowerCase().includes(termino) ||
+      destinatarioEntrega.includes(termino);
 
     const coincideCategoria =
       filtrosActivos.categoria === "todos" || obj.categoria === filtrosActivos.categoria;
@@ -1504,7 +1518,13 @@ function abrirModalDetalle(id) {
     cajaDatosEntrega.hidden = false;
     textoEntregadoA.innerHTML = `<strong>Entregado a:</strong> ${escaparHTML(obj.datosEntrega.destinatario)}`;
     textoParticularidadesVerificadas.innerHTML = `<strong>Particularidades comprobadas:</strong> ${escaparHTML(obj.datosEntrega.particularidadesVerificadas)}`;
-    textoFechaEntrega.textContent = `Fecha de devolución: ${obj.datosEntrega.fechaEntrega}`;
+    const textoAdmin = obj.datosEntrega.administrador
+      ? ` · Verificado por: ${obj.datosEntrega.administrador}`
+      : "";
+    textoFechaEntrega.textContent = `Fecha de devolución: ${obj.datosEntrega.fechaEntrega}${textoAdmin}`;
+    if (btnImprimirComprobante) {
+      btnImprimirComprobante.hidden = !esAdminActual();
+    }
   } else {
     cajaDatosEntrega.hidden = true;
   }
@@ -1546,8 +1566,11 @@ function abrirModalDetalle(id) {
         tituloMiReclamo.textContent = "❌ Tu solicitud fue rechazada por Administración";
       }
       if (pieMiReclamo) {
-        pieMiReclamo.innerHTML =
-          "⚠️ <strong>Estado:</strong> Las particularidades que indicaste no coincidieron con los datos privados del objeto. Si creés que omitiste algún detalle importante, podés corregir tu solicitud y volver a enviarla a revisión.";
+        const motivoTexto =
+          reclamoPropio.motivoRechazo && reclamoPropio.motivoRechazo.trim()
+            ? reclamoPropio.motivoRechazo.trim()
+            : "Las particularidades que indicaste no coincidieron con los datos privados del objeto.";
+        pieMiReclamo.innerHTML = `⚠️ <strong>Motivo del rechazo:</strong> ${escaparHTML(motivoTexto)}<br/>Si creés que omitiste algún detalle importante, podés corregir tu solicitud y volver a enviarla a revisión.`;
       }
       btnEditarMiReclamo.hidden = esRecuperado;
       btnEditarMiReclamo.textContent = "✏️ Corregir mis particularidades y reenviar";
@@ -1693,6 +1716,7 @@ function procesarEnvioReclamo(evento) {
     reclamoExistente.contacto = contacto || "No especificado";
     reclamoExistente.fechaReclamo = formatearFechaLegible(obtenerFechaHoyISO());
     reclamoExistente.estadoReclamo = "pendiente";
+    reclamoExistente.motivoRechazo = "";
     guardarTodo();
     renderizarTablero();
     abrirModalDetalle(obj.id);
@@ -1710,7 +1734,8 @@ function procesarEnvioReclamo(evento) {
     contacto: contacto || "No especificado",
     particularidades,
     fechaReclamo: formatearFechaLegible(obtenerFechaHoyISO()),
-    estadoReclamo: "pendiente"
+    estadoReclamo: "pendiente",
+    motivoRechazo: ""
   });
 
   guardarTodo();
@@ -1765,6 +1790,11 @@ function renderizarReclamosParaAdmin(obj) {
         <strong>Particularidades declaradas para demostrar que es suyo:</strong><br/>
         "${escaparHTML(rec.particularidades)}"
       </div>
+      ${
+        estadoRec === "rechazado" && rec.motivoRechazo
+          ? `<div class="form-hint" style="color: var(--color-danger);"><strong>Motivo de rechazo registrado:</strong> ${escaparHTML(rec.motivoRechazo)}</div>`
+          : ""
+      }
     `;
 
     if (obj.estado !== "recuperado") {
@@ -1820,16 +1850,23 @@ function descartarReclamoAdmin(idObjeto, idReclamo, nombreSolicitante) {
   const rec = obj.reclamos.find((r) => r.idReclamo === idReclamo);
   if (!rec) return;
 
-  const confirmar = window.confirm(
-    `¿Confirmás rechazar la solicitud de ${nombreSolicitante} porque las particularidades no coinciden?\n\nEl usuario verá el aviso de rechazo en su sección 'Mis reclamos enviados' y podrá corregir sus datos si cometió un error.`
+  const motivoIngresado = window.prompt(
+    `Indicá el motivo por el cual rechazás la solicitud de ${nombreSolicitante} (el usuario verá este motivo y podrá corregir sus datos):`,
+    "Las particularidades declaradas no coinciden con la seña privada registrada del objeto."
   );
-  if (!confirmar) return;
+  if (motivoIngresado === null) return;
+
+  const motivoLimpio =
+    motivoIngresado.trim() ||
+    "Las particularidades declaradas no coinciden con la seña privada registrada del objeto.";
 
   rec.estadoReclamo = "rechazado";
+  rec.motivoRechazo = motivoLimpio;
+  rec.fechaResolucion = formatearFechaLegible(obtenerFechaHoyISO());
   guardarTodo();
   renderizarTablero();
   abrirModalDetalle(obj.id);
-  mostrarToast("❌ Reclamo marcado como rechazado. El solicitante fue notificado en su panel.");
+  mostrarToast("❌ Reclamo rechazado con motivo registrado. El solicitante fue notificado en su panel.");
 }
 
 function eliminarReclamoDefinitivoAdmin(idObjeto, idReclamo, nombreSolicitante) {
@@ -1862,7 +1899,8 @@ function confirmarDevolucionVerificada(idObjeto, destinatarioTexto, particularid
   obj.datosEntrega = {
     destinatario: destinatarioTexto,
     particularidadesVerificadas: particularidadesTexto,
-    fechaEntrega: formatearFechaLegible(obtenerFechaHoyISO())
+    fechaEntrega: formatearFechaLegible(obtenerFechaHoyISO()),
+    administrador: `${usuarioActual.nombre} ${usuarioActual.apellido} (${usuarioActual.correo})`
   };
 
   if (Array.isArray(obj.reclamos)) {
@@ -1920,6 +1958,10 @@ function revertirObjetoAPendiente() {
 }
 
 function imprimirComprobanteDevolucion() {
+  if (!esAdminActual()) {
+    mostrarToast("⛔ Solo el Administrador puede emitir el Acta Oficial de Devolución.");
+    return;
+  }
   if (!objetoSeleccionadoId) return;
   const obj = listaObjetos.find((item) => item.id === objetoSeleccionadoId);
   if (!obj || obj.estado !== "recuperado" || !obj.datosEntrega) {
@@ -2130,8 +2172,8 @@ function imprimirComprobanteDevolucion() {
         <div class="value">${escaparHTML(obj.datosEntrega.fechaEntrega)}</div>
       </div>
       <div>
-        <span class="label">Estado del registro</span>
-        <div class="value">Devolución verificada por Administración / Conserjería</div>
+        <span class="label">Validado y entregado por (Administrador / Conserjería)</span>
+        <div class="value">${escaparHTML(obj.datosEntrega.administrador || "Administrador General UNSE (admin@unse.edu.ar)")}</div>
       </div>
       <div class="field-full">
         <span class="label">Particularidades o señas comprobadas para acreditar propiedad</span>
@@ -2532,6 +2574,186 @@ function inicializarEventos() {
 }
 
 /* ==========================================================================
+   MÓDULO DE ACCESIBILIDAD VISUAL Y NAVEGACIÓN MODULAR POR ROLES
+   ========================================================================== */
+const A11Y_STORAGE_KEY = "unse_accesibilidad_v1";
+let estadoAccesibilidad = {
+  escalaFuente: 100, // Rango: 90% a 135%
+  altoContraste: false,
+  espaciadoLectura: false
+};
+
+function cargarPreferenciasAccesibilidad() {
+  try {
+    const guardado = localStorage.getItem(A11Y_STORAGE_KEY);
+    if (guardado) {
+      estadoAccesibilidad = { ...estadoAccesibilidad, ...JSON.parse(guardado) };
+    }
+  } catch (e) {
+    console.warn("No se pudieron leer preferencias de accesibilidad:", e);
+  }
+  estadoAccesibilidad.escalaFuente = Math.min(
+    135,
+    Math.max(90, Number(estadoAccesibilidad.escalaFuente) || 100)
+  );
+  aplicarPreferenciasAccesibilidad();
+}
+
+function guardarPreferenciasAccesibilidad() {
+  try {
+    localStorage.setItem(A11Y_STORAGE_KEY, JSON.stringify(estadoAccesibilidad));
+  } catch (e) {
+    console.warn("No se pudieron guardar preferencias de accesibilidad:", e);
+  }
+}
+
+function aplicarPreferenciasAccesibilidad() {
+  const htmlEl = document.documentElement;
+  htmlEl.style.fontSize = `${estadoAccesibilidad.escalaFuente}%`;
+  htmlEl.classList.toggle("high-contrast", Boolean(estadoAccesibilidad.altoContraste));
+  htmlEl.classList.toggle("readable-spacing", Boolean(estadoAccesibilidad.espaciadoLectura));
+
+  const btnContraste = document.getElementById("btn-high-contrast");
+  const btnEspaciado = document.getElementById("btn-readable-spacing");
+  if (btnContraste) {
+    btnContraste.setAttribute("aria-pressed", estadoAccesibilidad.altoContraste ? "true" : "false");
+  }
+  if (btnEspaciado) {
+    btnEspaciado.setAttribute("aria-pressed", estadoAccesibilidad.espaciadoLectura ? "true" : "false");
+  }
+}
+
+function actualizarVisibilidadModulosPorRol() {
+  const tabGestiones = document.getElementById("tab-modulo-gestiones");
+  const tabAdmin = document.getElementById("tab-modulo-admin");
+
+  if (!usuarioActual) {
+    if (tabGestiones) tabGestiones.hidden = true;
+    if (tabAdmin) tabAdmin.hidden = true;
+    marcarModuloActivo("consulta");
+    return;
+  }
+
+  if (tabGestiones) tabGestiones.hidden = false;
+  if (tabAdmin) tabAdmin.hidden = !esAdminActual();
+}
+
+function marcarModuloActivo(nombreModulo) {
+  document.querySelectorAll(".module-tab").forEach((btn) => {
+    const activo = btn.dataset.modulo === nombreModulo;
+    btn.classList.toggle("active", activo);
+    btn.setAttribute("aria-pressed", activo ? "true" : "false");
+  });
+}
+
+function activarModulo(nombreModulo) {
+  if (nombreModulo === "publicar") {
+    abrirModalPublicacion();
+    return;
+  }
+
+  marcarModuloActivo(nombreModulo);
+
+  if (nombreModulo === "consulta") {
+    restablecerTodosLosFiltros();
+    mostrarToast("🔍 Módulo de Consulta y Búsqueda general.");
+  } else if (nombreModulo === "gestiones") {
+    if (!usuarioActual) {
+      abrirModalAuth("login");
+      return;
+    }
+    restablecerTodosLosFiltros();
+    filtrosActivos.filtroPersonal = "mis_publicaciones";
+    renderizarTablero();
+    mostrarToast("📋 Módulo Mis Gestiones: alterná entre tus publicaciones y tus reclamos.");
+  } else if (nombreModulo === "admin") {
+    if (!esAdminActual()) {
+      mostrarToast("⛔ Acceso exclusivo para el rol Administrador.");
+      return;
+    }
+    restablecerTodosLosFiltros();
+    filtrosActivos.estado = "con_reclamo";
+    selectEstado.value = "con_reclamo";
+    renderizarTablero();
+    mostrarToast("🛡️ Módulo Administración: mostrando reclamos pendientes de verificación.");
+  }
+}
+
+function inicializarAccesibilidadYModulos() {
+  cargarPreferenciasAccesibilidad();
+  actualizarVisibilidadModulosPorRol();
+
+  const btnInc = document.getElementById("btn-font-inc");
+  const btnDec = document.getElementById("btn-font-dec");
+  const btnReset = document.getElementById("btn-font-reset");
+  const btnContraste = document.getElementById("btn-high-contrast");
+  const btnEspaciado = document.getElementById("btn-readable-spacing");
+
+  if (btnInc) {
+    btnInc.addEventListener("click", () => {
+      if (estadoAccesibilidad.escalaFuente < 135) {
+        estadoAccesibilidad.escalaFuente = Math.min(135, estadoAccesibilidad.escalaFuente + 10);
+        aplicarPreferenciasAccesibilidad();
+        guardarPreferenciasAccesibilidad();
+        mostrarToast(`🔠 Tamaño de texto ampliado al ${estadoAccesibilidad.escalaFuente}%`);
+      }
+    });
+  }
+
+  if (btnDec) {
+    btnDec.addEventListener("click", () => {
+      if (estadoAccesibilidad.escalaFuente > 90) {
+        estadoAccesibilidad.escalaFuente = Math.max(90, estadoAccesibilidad.escalaFuente - 10);
+        aplicarPreferenciasAccesibilidad();
+        guardarPreferenciasAccesibilidad();
+        mostrarToast(`🔡 Tamaño de texto ajustado al ${estadoAccesibilidad.escalaFuente}%`);
+      }
+    });
+  }
+
+  if (btnReset) {
+    btnReset.addEventListener("click", () => {
+      estadoAccesibilidad.escalaFuente = 100;
+      aplicarPreferenciasAccesibilidad();
+      guardarPreferenciasAccesibilidad();
+      mostrarToast("🔤 Tamaño de texto normal (100%).");
+    });
+  }
+
+  if (btnContraste) {
+    btnContraste.addEventListener("click", () => {
+      estadoAccesibilidad.altoContraste = !estadoAccesibilidad.altoContraste;
+      aplicarPreferenciasAccesibilidad();
+      guardarPreferenciasAccesibilidad();
+      mostrarToast(
+        estadoAccesibilidad.altoContraste
+          ? "◐ Modo Alto Contraste activado."
+          : "◑ Modo Alto Contraste desactivado."
+      );
+    });
+  }
+
+  if (btnEspaciado) {
+    btnEspaciado.addEventListener("click", () => {
+      estadoAccesibilidad.espaciadoLectura = !estadoAccesibilidad.espaciadoLectura;
+      aplicarPreferenciasAccesibilidad();
+      guardarPreferenciasAccesibilidad();
+      mostrarToast(
+        estadoAccesibilidad.espaciadoLectura
+          ? "📖 Espaciado de lectura ampliado activado."
+          : "📖 Espaciado de lectura normal."
+      );
+    });
+  }
+
+  document.querySelectorAll(".module-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activarModulo(btn.dataset.modulo);
+    });
+  });
+}
+
+/* ==========================================================================
    PUNTO DE ENTRADA DE LA APLICACIÓN
    ========================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
@@ -2539,5 +2761,6 @@ document.addEventListener("DOMContentLoaded", () => {
   actualizarInterfazSesion();
   renderizarCatalogosDinamicos();
   inicializarEventos();
+  inicializarAccesibilidadYModulos();
   renderizarTablero();
 });

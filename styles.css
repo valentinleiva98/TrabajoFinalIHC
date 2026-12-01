@@ -855,15 +855,16 @@ img {
 
 .btn-toggle-password {
   position: absolute;
-  right: 0.35rem;
-  min-height: 36px;
-  padding: 0.25rem 0.65rem;
+  right: 0;
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 0.25rem 0.75rem;
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--color-primary);
   background-color: var(--color-primary-light);
   border: 1px solid #bfdbfe;
-  border-radius: var(--radius-sm);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -1143,8 +1144,9 @@ img {
   position: absolute;
   top: 0.75rem;
   left: 0.75rem;
-  min-height: 38px;
-  padding: 0.35rem 0.75rem;
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 0.4rem 0.85rem;
   font-size: 0.8125rem;
   font-weight: 700;
   color: #ffffff;
@@ -1620,4 +1622,164 @@ img {
   .objects-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+}
+
+/* ==========================================================================
+   14. MÓDULOS POR TAREAS/PERFILES Y ACCESIBILIDAD VISUAL (WCAG 2.1 AA/AAA)
+   ========================================================================== */
+.topbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.a11y-toolbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  background-color: rgba(11, 30, 59, 0.85);
+  padding: 0.25rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.btn-a11y {
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.825rem;
+  font-weight: 800;
+  color: #ffffff;
+  background-color: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-a11y:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn-a11y[aria-pressed="true"] {
+  background-color: var(--color-focus);
+  color: var(--color-navy-900);
+  border-color: var(--color-focus);
+}
+
+/* Barra de Navegación Modular */
+.modules-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.module-tab {
+  min-height: var(--touch-target-min);
+  padding: 0.55rem 1.05rem;
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: #f8fafc;
+  background-color: rgba(11, 30, 59, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.module-tab:hover {
+  background-color: rgba(29, 78, 216, 0.85);
+  border-color: #ffffff;
+}
+
+.module-tab.active {
+  background-color: #ffffff;
+  color: var(--color-navy-900);
+  border-color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.module-tab-admin.active {
+  background-color: #fef3c7;
+  color: #78350f;
+  border-color: #f59e0b;
+}
+
+/* MODO ACCESIBILIDAD 1: ESPACIADO Y LECTURA FÁCIL */
+html.readable-spacing body {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+  line-height: 1.75;
+}
+
+/* MODO ACCESIBILIDAD 2: ALTO CONTRASTE ESTRICTO (WCAG AAA) */
+html.high-contrast {
+  --color-navy-900: #000000;
+  --color-navy-800: #000000;
+  --color-primary: #ffff00;
+  --color-primary-hover: #fde047;
+  --color-primary-light: #111111;
+  --color-bg-page: #000000;
+  --color-surface: #0a0a0a;
+  --color-border: #ffffff;
+  --color-text-main: #ffffff;
+  --color-text-muted: #facc15;
+  --color-warning-bg: #1a1500;
+  --color-warning-text: #fde047;
+  --color-warning-border: #fde047;
+  --color-claim-bg: #1e0a2e;
+  --color-claim-text: #f0abfc;
+  --color-claim-border: #f0abfc;
+  --color-success: #4ade80;
+  --color-success-hover: #22c55e;
+  --color-success-bg: #052e16;
+  --color-success-text: #86efac;
+  --color-danger: #f87171;
+  --color-danger-bg: #2a0808;
+}
+
+html.high-contrast .app-header {
+  background-image: none;
+  background-color: #000000;
+  border-bottom: 3px solid #ffff00;
+}
+
+html.high-contrast .btn-primary,
+html.high-contrast .category-chip.active,
+html.high-contrast .activity-pill.active,
+html.high-contrast .module-tab.active {
+  background-color: #ffff00;
+  color: #000000;
+  border-color: #ffff00;
+}
+
+html.high-contrast .btn-success {
+  background-color: #4ade80;
+  color: #000000;
+}
+
+html.high-contrast .app-title,
+html.high-contrast .app-subtitle,
+html.high-contrast .session-hint {
+  text-shadow: none;
+}
+
+html.high-contrast .stat-pill,
+html.high-contrast .form-control,
+html.high-contrast .search-input,
+html.high-contrast .filter-select,
+html.high-contrast .category-chip,
+html.high-contrast .activity-pill,
+html.high-contrast .card-pickup-highlight,
+html.high-contrast .metadata-item,
+html.high-contrast .admin-section-box,
+html.high-contrast .claim-item-card {
+  background-color: #0a0a0a;
+  color: #ffffff;
+  border-color: #ffffff;
 }
